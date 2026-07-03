@@ -1,0 +1,13 @@
+# Service: Pod에 안정적인 네트워크 엔드포인트를 제공
+# Pod는 재시작 시 IP가 바뀌므로, Service가 고정 IP/DNS 역할을 담당
+# type을 생략하면 기본값은 ClusterIP (클러스터 내부에서만 접근 가능)
+apiVersion: v1
+kind: Service
+metadata:
+  name: express-app  # Service 이름 (DNS: express-app.default.svc.cluster.local)
+spec:
+  selector:
+    app: express-app  # 이 라벨을 가진 Pod에게 트래픽을 전달 (Deployment의 Pod 라벨과 일치)
+  ports:
+    - port: 80          # Service가 외부(클러스터 내)에 노출하는 포트
+      targetPort: 3000  # 실제 Pod(컨테이너)의 포트로 포워딩

@@ -1,0 +1,49 @@
+# Deployment: Pod를 관리하는 컨트롤러
+# 지정한 수의 Pod를 항상 유지하고, 롤링 업데이트를 담당
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: express-app  # Deployment 이름
+spec:
+  replicas: 3  # 유지할 Pod 수 (3개 복제본)
+  selector:
+    matchLabels:
+      app: express-app  # 이 라벨을 가진 Pod를 이 Deployment가 관리
+  strategy:
+    type: RollingUpdate  # 무중단 업데이트 방식
+    rollingUpdate:
+      maxSurge: 1        # 업데이트 중 최대 추가 생성 Pod 수 (replicas + 1 = 최대 4개)
+      maxUnavailable: 0  # 업데이트 중 최소 유지 Pod 수 (항상 3개 유지 → 무중단)
+  template:
+    metadata:
+      labels:
+        app: express-app  # Pod에 붙는 라벨 (selector.matchLabels와 반드시 일치해야 함)
+    spec:
+      containers:
+        - name: app
+          image: express-app:1.0        # kind에 로드한 로컬 이미지 사용 (로드할때 지정한 이름)
+          imagePullPolicy: IfNotPresent  # 로컬에 이미지가 있으면 pull 생략 (kind 로컬 이미지는 필수 설정)
+          ports:
+            - containerPort: 3000  # 컨테이너가 수신 대기하는 포트
+          readinessProbe:
+            # Pod가 트래픽을 받을 준비가 됐는지 확인
+            # 실패 시 Service의 Endpoints에서 제외 (트래픽 안 보냄)
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 2  # 컨테이너 시작 후 2초 뒤 첫 체크
+          livenessProbe:
+            # Pod가 살아있는지 확인
+            # 실패 시 Pod를 재시작
+            httpGet:
+              path: /healthz
+              port: 3000
+            initialDelaySeconds: 5   # 컨테이너 시작 후 5초 뒤 첫 체크
+            periodSeconds: 10        # 10초마다 체크
+          resources:
+            requests:
+              cpu: 50m      # 스케줄링 시 노드에서 보장하는 최소 CPU (0.05 core)
+              memory: 64Mi  # 스케줄링 시 노드에서 보장하는 최소 메모리
+            limits:
+              cpu: 200m      # 최대 사용 가능 CPU (0.2 core) — 초과 시 스로틀링
+              memory: 256Mi  # 최대 사용 가능 메모리 — 초과 시 OOMKilled
