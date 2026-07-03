@@ -229,6 +229,15 @@ kubectl rollout status deploy/express-app
 while true; do curl -s localhost/express | jq -r .message; sleep 0.5; done
 ```
 
+## 6단계 -- pod 1개 강제 삭제 후 재성성 확인
+
+```bash
+# pod 1개 강제 삭제
+kubectl delete pod [pod 이름]
+# pod 1개 자동 재생성 확인
+kubectl get pods -w # -w : watch mode, pod 상태 변화를 지켜보는 옵션
+```
+
 ---
 
 ## 체크리스트
@@ -239,14 +248,6 @@ while true; do curl -s localhost/express | jq -r .message; sleep 0.5; done
 - [ ] Ingress로 호스트에서 접근 성공
 - [ ] 롤링 업데이트 무중단 확인
 - [ ] 의도적으로 Pod 1개 삭제 → 자동 재생성 확인
-
----
-
-## 회고 (학습 후 작성)
-
-- 가장 헷갈렸던 부분:
-- kind 특유의 함정:
-- 다음 프로젝트에 가져갈 패턴:
 
 ---
 
